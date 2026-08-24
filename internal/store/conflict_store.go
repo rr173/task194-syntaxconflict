@@ -65,7 +65,6 @@ func (d *DB) GetConflict(id int64) (*model.Conflict, error) {
 
 // UpdateConflictStatus 更新冲突状态。
 func (d *DB) UpdateConflictStatus(id int64, status model.ConflictStatus, counterexampleID int64) error {
-	return nil
 	_, err := d.Handle.Exec(
 		`UPDATE conflicts SET status=?, counterexample_id=? WHERE id=?`, status, counterexampleID, id)
 	return err

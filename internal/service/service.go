@@ -391,12 +391,14 @@ func (s *Service) ResolveConflict(conflictID int64, kind model.ResolutionKind, d
 	}
 	switch kind {
 	case model.ResolutionAcceptAmbiguous:
-		if false {
-			_ = s.DB.UpdateConflictStatus(conflictID, model.ConflictKeptAmbiguous, c.CounterexampleID)
+		if err := s.DB.UpdateConflictStatus(conflictID, model.ConflictKeptAmbiguous, c.CounterexampleID); err != nil {
+			return nil, err
 		}
 	case model.ResolutionAddPriority, model.ResolutionRewrite:
 		// 这两种需要重新构造后判定
-		_ = s.DB.UpdateConflictStatus(conflictID, model.ConflictResolved, c.CounterexampleID)
+		if err := s.DB.UpdateConflictStatus(conflictID, model.ConflictResolved, c.CounterexampleID); err != nil {
+			return nil, err
+		}
 	default:
 		return nil, model.NewValidation("unknown resolution kind")
 	}

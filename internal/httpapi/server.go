@@ -370,7 +370,6 @@ func (s *Server) handleGetConflict(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusOf(err), err)
 		return
 	}
-	c.Status = model.ConflictPending
 	writeJSON(w, http.StatusOK, c)
 }
 
