@@ -148,7 +148,7 @@ func (s *Service) AddPriority(grammarID int64, left, right string) (*model.Gramm
 	if err := adjudicate.ValidatePriorityCoherence(g.Terminals, g.PriorityRules); err != nil {
 		return nil, err
 	}
-	canonical := grammar.CanonicalText(g.Terminals, nil, g.Productions)
+	canonical := grammar.CanonicalText(g.Terminals, g.PriorityRules, g.Productions)
 	g.Hash = grammar.ComputeHash(canonical)
 	g.UpdatedAt = now()
 	_ = s.DB.UpdateGrammar(g)
@@ -157,9 +157,9 @@ func (s *Service) AddPriority(grammarID int64, left, right string) (*model.Gramm
 
 // ConstructResult 是自动机构造结果。
 type ConstructResult struct {
-	Grammar    *model.Grammar      `json:"grammar"`
-	StateCount int                 `json:"state_count"`
-	Conflicts  []model.Conflict    `json:"conflicts"`
+	Grammar    *model.Grammar       `json:"grammar"`
+	StateCount int                  `json:"state_count"`
+	Conflicts  []model.Conflict     `json:"conflicts"`
 	Unresolved []conflict.Candidate `json:"unresolved"`
 	Analysis   *AnalysisReport      `json:"analysis"`
 }
@@ -259,11 +259,11 @@ func (s *Service) Construct(grammarID int64) (*ConstructResult, error) {
 
 // AnalysisReport 是语法分析报告。
 type AnalysisReport struct {
-	Reachable    []string                `json:"reachable"`
-	Unreachable  []string                `json:"unreachable"`
-	LeftRecursion grammar.LeftRecursionResult `json:"left_recursion"`
-	TerminalCount int                    `json:"terminal_count"`
-	ProductionCount int                  `json:"production_count"`
+	Reachable       []string                    `json:"reachable"`
+	Unreachable     []string                    `json:"unreachable"`
+	LeftRecursion   grammar.LeftRecursionResult `json:"left_recursion"`
+	TerminalCount   int                         `json:"terminal_count"`
+	ProductionCount int                         `json:"production_count"`
 }
 
 func (s *Service) analyze(g *model.Grammar) *AnalysisReport {
@@ -356,14 +356,14 @@ func (s *Service) SearchCounterexample(conflictID int64) (*model.Counterexample,
 		return nil, model.NewBudgetExceeded("search budget exhausted; verified lower bound available")
 	}
 	ce := &model.Counterexample{
-		ConflictID:  conflictID,
-		GrammarID:   c.GrammarID,
-		Tokens:      res.Tokens,
-		StatePath:   res.StatePath,
-		Depth:       res.Depth,
-		IsOptimal:   res.IsOptimal,
-		IsVerified:  true,
-		BudgetUsed:  res.Visited,
+		ConflictID: conflictID,
+		GrammarID:  c.GrammarID,
+		Tokens:     res.Tokens,
+		StatePath:  res.StatePath,
+		Depth:      res.Depth,
+		IsOptimal:  res.IsOptimal,
+		IsVerified: true,
+		BudgetUsed: res.Visited,
 	}
 	_ = s.DB.CreateCounterexample(ce)
 	_ = s.DB.UpdateConflictStatus(conflictID, model.ConflictCounterexampleFound, ce.ID)

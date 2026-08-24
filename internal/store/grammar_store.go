@@ -53,7 +53,7 @@ func (d *DB) GetGrammar(id int64) (*model.Grammar, error) {
 // UpdateGrammar 更新语法字段（状态、哈希、时间戳等）。
 func (d *DB) UpdateGrammar(g *model.Grammar) error {
 	termJSON, _ := json.Marshal(g.Terminals)
-	prioJSON, _ := json.Marshal([]model.PriorityRule{})
+	prioJSON, _ := json.Marshal(g.PriorityRules)
 	_, err := d.Handle.Exec(
 		`UPDATE grammars SET name=?, start_symbol=?, status=?, hash=?, version=?, terminals_json=?, priorities_json=?, constructed_at=?, updated_at=?
 		 WHERE id=?`,

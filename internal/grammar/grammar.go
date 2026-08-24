@@ -125,9 +125,9 @@ func ComputeReachability(prods []model.Production, start string) (map[int64]bool
 
 // LeftRecursionResult 是左递归检测的结果。
 type LeftRecursionResult struct {
-	Direct  []string `json:"direct"`
+	Direct   []string `json:"direct"`
 	Indirect []string `json:"indirect"`
-	All     []string `json:"all"`
+	All      []string `json:"all"`
 }
 
 // DetectLeftRecursion 检测直接与间接左递归（图可达分析）。
@@ -209,6 +209,14 @@ func CanonicalText(term []model.TerminalDecl, prios []model.PriorityRule, prods 
 	sb.WriteString(strings.Join(terms, ","))
 	sb.WriteString("\npriorities:")
 	var prioStrs []string
+	for _, p := range prios {
+		// 规范化为“高优先级>低优先级”，忽略 DB 的 ID/GrammarID 等无关字段。
+		higher, lower := p.LeftTerminal, p.RightTerminal
+		if !p.LeftHigher {
+			higher, lower = p.RightTerminal, p.LeftTerminal
+		}
+		prioStrs = append(prioStrs, higher+">"+lower)
+	}
 	sort.Strings(prioStrs)
 	sb.WriteString(strings.Join(prioStrs, ","))
 	sb.WriteString("\nproductions:")
