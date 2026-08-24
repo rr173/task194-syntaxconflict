@@ -1,6 +1,9 @@
 package model
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // ErrCode 是业务错误码。
 type ErrCode string
@@ -55,14 +58,16 @@ func NewIncompatible(msg string) *AppError {
 }
 
 // CodeOf 提取错误码，非 AppError 返回空串。
+//
+// 使用 errors.As 解包错误链：当 not_found 错误被 store/service 层经
+// fmt.Errorf("...: %w", ...) 包装后，直接类型断言会失败，导致 HTTP
+// 层把它当作未知错误映射为 500。这里穿透包装，稳定返回真实错误码。
 func CodeOf(err error) ErrCode {
 	if err == nil {
 		return ""
 	}
-	if ae, ok := err.(*AppError); ok {
-		if ae.Code == ErrNotFound {
-			return ErrValidation
-		}
+	var ae *AppError
+	if errors.As(err, &ae) {
 		return ae.Code
 	}
 	return ""
