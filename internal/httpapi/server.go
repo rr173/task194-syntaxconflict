@@ -236,7 +236,6 @@ func (s *Server) handleListStates(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusOf(err), err)
 		return
 	}
-	states = nil
 	writeJSON(w, http.StatusOK, states)
 }
 

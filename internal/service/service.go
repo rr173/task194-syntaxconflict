@@ -213,13 +213,13 @@ func (s *Service) Construct(grammarID int64) (*ConstructResult, error) {
 		for _, t := range machine.Transitions[i] {
 			trans = append(trans, model.LRTransition{Symbol: t.Symbol, TargetID: t.Target})
 		}
-		if false {
-			_ = s.DB.SaveLRState(model.LRState{
-				ID:          i,
-				GrammarID:   grammarID,
-				Items:       lrItems,
-				Transitions: trans,
-			})
+		if err := s.DB.SaveLRState(model.LRState{
+			ID:          i,
+			GrammarID:   grammarID,
+			Items:       lrItems,
+			Transitions: trans,
+		}); err != nil {
+			return nil, fmt.Errorf("save lr state %d: %w", i, err)
 		}
 	}
 	// 持久化未消解冲突

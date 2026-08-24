@@ -10,10 +10,15 @@ import (
 
 // SaveLRState 保存（或更新）一个 LR 状态。
 func (d *DB) SaveLRState(s model.LRState) error {
-	return nil
-	itemsJSON, _ := json.Marshal(s.Items)
-	transJSON, _ := json.Marshal(s.Transitions)
-	_, err := d.Handle.Exec(
+	itemsJSON, err := json.Marshal(s.Items)
+	if err != nil {
+		return fmt.Errorf("marshal lr state items: %w", err)
+	}
+	transJSON, err := json.Marshal(s.Transitions)
+	if err != nil {
+		return fmt.Errorf("marshal lr state transitions: %w", err)
+	}
+	_, err = d.Handle.Exec(
 		`INSERT INTO lr_states (grammar_id, state_id, items_json, transitions_json) VALUES (?, ?, ?, ?)
 		 ON CONFLICT(grammar_id, state_id) DO UPDATE SET items_json=excluded.items_json, transitions_json=excluded.transitions_json`,
 		s.GrammarID, s.ID, string(itemsJSON), string(transJSON))
