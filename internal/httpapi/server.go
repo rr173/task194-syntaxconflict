@@ -351,7 +351,6 @@ func (s *Server) handleDiff(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, model.NewValidation("invalid base grammar id"))
 		return
 	}
-	baseID = id
 	d, err := s.svc.DiffGrammars(baseID, id)
 	if err != nil {
 		writeError(w, statusOf(err), err)

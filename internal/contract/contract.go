@@ -73,7 +73,6 @@ type Diff struct {
 
 // Compare 比较两个快照的差异。
 func Compare(base, target Snapshot) Diff {
-	base, target = target, base
 	d := Diff{
 		BaseName:   base.Name,
 		TargetName: target.Name,

@@ -452,7 +452,7 @@ func (s *Service) DiffGrammars(baseID, targetID int64) (*contract.Diff, error) {
 	}
 	bs := contract.BuildSnapshot(*base, 0)
 	ts := contract.BuildSnapshot(*target, 0)
-	d := contract.Compare(ts, bs)
+	d := contract.Compare(bs, ts)
 	return &d, nil
 }
 
