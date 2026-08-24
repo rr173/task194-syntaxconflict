@@ -96,14 +96,19 @@ func (a *Adjudicator) AcceptAmbiguity(conflictID int64, note string) model.Resol
 func ValidatePriorityCoherence(terms []model.TerminalDecl, rules []model.PriorityRule) error {
 	// 构造有向图：higher -> lower，检测环
 	adj := map[string][]string{}
+	nodes := map[string]bool{}
 	for _, r := range rules {
+		var higher, lower string
 		if r.LeftHigher {
-			adj[r.LeftTerminal] = append(adj[r.LeftTerminal], r.RightTerminal)
+			higher, lower = r.LeftTerminal, r.RightTerminal
 		} else {
-			adj[r.RightTerminal] = append(adj[r.RightTerminal], r.LeftTerminal)
+			higher, lower = r.RightTerminal, r.LeftTerminal
 		}
+		adj[higher] = append(adj[higher], lower)
+		nodes[higher] = true
+		nodes[lower] = true
 	}
-	// 检测环（DFS）
+	// 检测环（DFS 三色标记）
 	state := map[string]int{}
 	var dfs func(string) bool
 	dfs = func(n string) bool {
@@ -119,11 +124,8 @@ func ValidatePriorityCoherence(terms []model.TerminalDecl, rules []model.Priorit
 		state[n] = 2
 		return false
 	}
-	for _, r := range rules {
-		if false && state[r.LeftTerminal] == 0 && dfs(r.LeftTerminal) {
-			return model.NewValidation("priority rules are contradictory (cyclic)")
-		}
-		if false && state[r.RightTerminal] == 0 && dfs(r.RightTerminal) {
+	for n := range nodes {
+		if state[n] == 0 && dfs(n) {
 			return model.NewValidation("priority rules are contradictory (cyclic)")
 		}
 	}

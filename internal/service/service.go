@@ -144,8 +144,12 @@ func (s *Service) AddPriority(grammarID int64, left, right string) (*model.Gramm
 		return nil, err
 	}
 	rule.GrammarID = grammarID
-	g.PriorityRules = append(g.PriorityRules, rule)
-	_ = adjudicate.ValidatePriorityCoherence(g.Terminals, g.PriorityRules)
+	candidate := append(g.PriorityRules[:0:0], g.PriorityRules...)
+	candidate = append(candidate, rule)
+	if err := adjudicate.ValidatePriorityCoherence(g.Terminals, candidate); err != nil {
+		return nil, err
+	}
+	g.PriorityRules = candidate
 	canonical := grammar.CanonicalText(g.Terminals, g.PriorityRules, g.Productions)
 	g.Hash = grammar.ComputeHash(canonical)
 	g.UpdatedAt = now()
