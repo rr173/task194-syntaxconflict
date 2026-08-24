@@ -32,7 +32,7 @@ func main() {
 	svc := service.New(db)
 
 	if *smokeTest {
-		if err := runSmokeTest(svc); err != nil {
+		if err := runSmokeTest(svc, *dbPath); err != nil {
 			fmt.Fprintln(os.Stderr, "SMOKE TEST FAILED:", err)
 			os.Exit(1)
 		}
@@ -54,7 +54,7 @@ func main() {
 // runSmokeTest 执行端到端验收：
 // 创建表达式语法 -> 添加产生式 -> 构造自动机检测冲突 -> 搜索最短反例 ->
 // 添加优先级消解 -> 重新构造 -> 发布契约 -> 关闭重开数据库验证恢复。
-func runSmokeTest(svc *service.Service) error {
+func runSmokeTest(svc *service.Service, dbPath string) error {
 	// 1. 创建语法
 	g, err := svc.CreateGrammar("expr-lang", "E")
 	if err != nil {
@@ -133,6 +133,37 @@ func runSmokeTest(svc *service.Service) error {
 	if len(ce.Tokens) == 0 {
 		return fmt.Errorf("counterexample must be non-empty")
 	}
+	if ce.ID == 0 {
+		return fmt.Errorf("counterexample must have a stable, non-zero id")
+	}
+
+	// 5b. 关闭并重开数据库，验证反例可凭冲突 ID 取回（重启恢复）
+	if err := svc.DB.Close(); err != nil {
+		return fmt.Errorf("close database for reopen: %w", err)
+	}
+	reopened, err := store.Open(dbPath)
+	if err != nil {
+		return fmt.Errorf("reopen database: %w", err)
+	}
+	svc = service.New(reopened)
+	reloaded, err := svc.GetCounterexampleByConflict(first.ID)
+	if err != nil {
+		return fmt.Errorf("reload counterexample after restart: %w", err)
+	}
+	if reloaded.ID != ce.ID {
+		return fmt.Errorf("counterexample id not stable across restart: got %d want %d", reloaded.ID, ce.ID)
+	}
+	if len(reloaded.Tokens) == 0 || reloaded.Tokens[0] != ce.Tokens[0] {
+		return fmt.Errorf("counterexample tokens not recovered: got %v", reloaded.Tokens)
+	}
+	rc, err := svc.GetConflict(first.ID)
+	if err != nil {
+		return fmt.Errorf("reload conflict after restart: %w", err)
+	}
+	if rc.Status != model.ConflictCounterexampleFound || rc.CounterexampleID != reloaded.ID {
+		return fmt.Errorf("conflict not linked to counterexample after restart: status=%s ce=%d", rc.Status, rc.CounterexampleID)
+	}
+	fmt.Printf("reloaded counterexample id=%d tokens=%v after restart OK\n", reloaded.ID, reloaded.Tokens)
 
 	// 6. 添加优先级（+ < *）后重新构造，冲突应被消解
 	if _, err := svc.AddTerminal(g.ID, model.TerminalDecl{Name: "+", Precedence: 1, Associativity: "left"}); err != nil {

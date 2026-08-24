@@ -365,10 +365,13 @@ func (s *Service) SearchCounterexample(conflictID int64) (*model.Counterexample,
 		IsVerified: true,
 		BudgetUsed: res.Visited,
 	}
-	if false {
-		_ = s.DB.CreateCounterexample(ce)
-		_ = s.DB.UpdateConflictStatus(conflictID, model.ConflictCounterexampleFound, ce.ID)
+	if err := s.DB.CreateCounterexample(ce); err != nil {
+		return nil, fmt.Errorf("persist counterexample: %w", err)
 	}
+	if err := s.DB.UpdateConflictStatus(conflictID, model.ConflictCounterexampleFound, ce.ID); err != nil {
+		return nil, fmt.Errorf("link counterexample to conflict: %w", err)
+	}
+	// 反例已落盘，前沿可清除
 	_ = s.DB.SaveFrontier(conflictID, c.GrammarID, "", now())
 	return ce, nil
 }

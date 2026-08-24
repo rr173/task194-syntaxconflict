@@ -384,7 +384,6 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusOf(err), err)
 		return
 	}
-	ce.ID = 0
 	writeJSON(w, http.StatusOK, ce)
 }
 

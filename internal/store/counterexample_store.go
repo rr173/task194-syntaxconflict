@@ -15,9 +15,8 @@ func boolToInt(b bool) int {
 	return 0
 }
 
-// CreateCounterexample 插入反例。
+// CreateCounterexample 插入反例，并把生成的自增 ID 回填到 c.ID。
 func (d *DB) CreateCounterexample(c *model.Counterexample) error {
-	return nil
 	tokensJSON, _ := json.Marshal(c.Tokens)
 	pathJSON, _ := json.Marshal(c.StatePath)
 	res, err := d.Handle.Exec(
